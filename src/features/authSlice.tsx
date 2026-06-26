@@ -1,0 +1,67 @@
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+
+interface User {
+  name: string;
+  email: string;
+
+  avatar?: string;
+}
+
+interface AuthState {
+  user: User | null;
+  isLoggedIn: boolean;
+  registeredUsers: User[];
+}
+
+const initialState: AuthState = {
+  user: JSON.parse(localStorage.getItem('activeUser') || 'null'),
+  isLoggedIn: !!localStorage.getItem('activeUser'),
+  registeredUsers: JSON.parse(localStorage.getItem('users') || '[]'),
+};
+
+const authSlice = createSlice({
+  name: 'auth',
+  initialState,
+  reducers: {
+    signUp: (state, action: PayloadAction<User>) => {
+      const exists = state.registeredUsers.find(
+        u => u.email === action.payload.email
+      );
+
+      if (!exists) {
+        state.registeredUsers.push(action.payload);
+        localStorage.setItem(
+          'users',
+          JSON.stringify(state.registeredUsers)
+        );
+      }
+    },
+
+    login: (state, action: PayloadAction<{ email: string }>) => {
+      const existingUser = state.registeredUsers.find(
+        u => u.email === action.payload.email
+      );
+
+      if (existingUser) {
+        state.user = existingUser; // 👈 IMPORTANT (active user)
+        state.isLoggedIn = true;
+
+        localStorage.setItem(
+          'activeUser',
+          JSON.stringify(existingUser)
+        );
+      } else {
+        console.warn("User not found");
+      }
+    },
+
+    logout: (state) => {
+      state.user = null;
+      state.isLoggedIn = false;
+      localStorage.removeItem('activeUser');
+    },
+  },
+});
+
+export const { signUp, login, logout } = authSlice.actions;
+export default authSlice.reducer;
